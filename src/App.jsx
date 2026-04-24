@@ -9,19 +9,30 @@ function App() {
     return saved ? JSON.parse(saved) : [];
   });
 
+  const [categories, setCategories] = useState(() => {
+    const saved = localStorage.getItem("categories");
+    return saved ? JSON.parse(saved) : ["Okul", "İş", "Kişisel"];
+  });
+
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("Hepsi");
+  const [sort, setSort] = useState("new");
 
   const [dark, setDark] = useState(() => {
     return localStorage.getItem("dark") === "true";
   });
 
   useEffect(() => {
-    localStorage.setItem("dark", dark);
-  }, [dark]);
-
-  useEffect(() => {
     localStorage.setItem("notes", JSON.stringify(notes));
   }, [notes]);
+
+  useEffect(() => {
+    localStorage.setItem("categories", JSON.stringify(categories));
+  }, [categories]);
+
+  useEffect(() => {
+    localStorage.setItem("dark", dark);
+  }, [dark]);
 
   const addNote = (note) => {
     setNotes((prev) => [
@@ -34,8 +45,28 @@ function App() {
     setNotes((prev) => prev.filter((n) => n.id !== id));
   };
 
-  const [filter, setFilter] = useState("Hepsi");
-  const [sort, setSort] = useState("new");
+  const addCategory = (cat) => {
+    if (!cat.trim()) return;
+    if (categories.includes(cat)) return;
+
+    setCategories((prev) => [...prev, cat]);
+  };
+
+  const deleteCategory = (cat) => {
+    setCategories((prev) => {
+      const updated = prev.filter((c) => c !== cat);
+
+      if (!updated.includes("Diğer")) {
+        updated.push("Diğer");
+      }
+
+      return updated;
+    });
+
+    setNotes((prev) =>
+      prev.map((n) => (n.category === cat ? { ...n, category: "Diğer" } : n)),
+    );
+  };
 
   const filteredNotes = notes
     .filter(
@@ -67,35 +98,28 @@ function App() {
               Not Dashboard
             </h1>
 
-            {/* SEARCH */}
             <div className="flex gap-2 mb-6">
               <input
-                className="w-full p-3 border border-gray-300 rounded-xl 
-                focus:outline-none focus:ring-2 focus:ring-indigo-400 
-                text-gray-800 bg-gray-50"
+                className="w-full p-3 border rounded-xl"
                 placeholder="Not ara..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
-
-              <button className="bg-blue-500 text-white px-4 rounded-lg hover:bg-blue-600">
-                Ara
-              </button>
             </div>
 
-            {/* FILTER */}
             <select
-              className="mb-4 p-2 border rounded-lg shadow-sm"
+              className="mb-4 p-2 border rounded-lg"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             >
               <option value="Hepsi">Hepsi</option>
-              <option value="Okul">Okul</option>
-              <option value="İş">İş</option>
-              <option value="Kişisel">Kişisel</option>
+              {categories.map((cat, i) => (
+                <option key={i} value={cat}>
+                  {cat}
+                </option>
+              ))}
             </select>
 
-            {/* SORT */}
             <select
               className="mb-4 ml-2 p-2 border rounded-lg"
               value={sort}
@@ -105,56 +129,68 @@ function App() {
               <option value="old">En Eski</option>
             </select>
 
-            {/* DARK MODE */}
+            <div className="mb-3">
+              <p className="text-sm mb-2 text-gray-500">Kategoriler</p>
+
+              <div className="flex flex-wrap gap-2">
+                {categories.map((cat, index) => (
+                  <div
+                    key={index}
+                    className={`flex items-center gap-2 px-3 py-1 rounded-full ${
+                      dark
+                        ? "bg-gray-700 text-white"
+                        : "bg-gray-200 text-gray-800"
+                    }`}
+                  >
+                    <span>{cat}</span>
+
+                    <button
+                      type="button"
+                      onClick={() => deleteCategory(cat)}
+                      className="text-red-500 hover:text-red-700 text-sm"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <button
               onClick={() => setDark(!dark)}
-              className="mb-4 px-4 py-2 rounded-lg bg-gray-800 text-white hover:bg-gray-700"
+              className="mb-4 px-4 py-2 rounded-lg bg-gray-800 text-white"
             >
               {dark ? "Light Mode" : "Dark Mode"}
             </button>
 
-            <NoteForm addNote={addNote} />
+            <NoteForm
+              addNote={addNote}
+              categories={categories}
+              addCategory={addCategory}
+              deleteCategory={deleteCategory}
+            />
 
-            {/* NOTES */}
             {filteredNotes.length === 0 && (
-              <p className="text-gray-500 text-center mt-10">Not bulunamadı.</p>
+              <p className="text-center mt-10">Not bulunamadı.</p>
             )}
 
             {filteredNotes.map((note) => (
               <div
                 key={note.id}
-                className={`transition-all duration-300 hover:scale-105 ${
-                  dark
-                    ? "bg-gray-800 p-4 rounded-2xl shadow-md mb-3 flex justify-between items-center"
-                    : "bg-white p-4 rounded-2xl shadow-md mb-3 flex justify-between items-center"
+                className={`p-4 rounded-2xl shadow mb-3 flex justify-between ${
+                  dark ? "bg-gray-800 text-white" : "bg-white"
                 }`}
               >
-                <div className="flex flex-col gap-1">
-                  <h3
-                    className={
-                      dark
-                        ? "font-semibold text-white"
-                        : "font-semibold text-gray-800"
-                    }
-                  >
-                    {note.title}
-                  </h3>
-
-                  <p className={dark ? "text-gray-300" : "text-gray-600"}>
-                    {note.content}
-                  </p>
-
-                  {/* TARİH */}
+                <div>
+                  <h3 className="font-semibold">{note.title}</h3>
+                  <p>{note.content}</p>
                   <p className="text-xs text-gray-400">{note.createdAt}</p>
 
-                  {/* KATEGORİ */}
                   <span
                     className={
-                      note.category === "Okul"
-                        ? "text-xs px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full w-fit"
-                        : note.category === "İş"
-                          ? "text-xs px-3 py-1 bg-green-500/20 text-green-400 rounded-full w-fit"
-                          : "text-xs px-3 py-1 bg-purple-500/20 text-purple-400 rounded-full w-fit"
+                      dark
+                        ? "text-xs bg-gray-700 text-white px-2 py-1 rounded"
+                        : "text-xs bg-gray-200 text-gray-800 px-2 py-1 rounded"
                     }
                   >
                     {note.category}
@@ -164,17 +200,12 @@ function App() {
                 <div className="flex gap-3 items-center">
                   <button
                     onClick={() => deleteNote(note.id)}
-                    className="text-red-500 hover:text-red-700"
+                    className="text-red-500"
                   >
                     Sil
                   </button>
 
-                  <Link
-                    className="text-indigo-500 hover:text-indigo-700"
-                    to={`/edit/${note.id}`}
-                  >
-                    Düzenle
-                  </Link>
+                  <Link to={`/edit/${note.id}`}>Düzenle</Link>
                 </div>
               </div>
             ))}
@@ -182,9 +213,17 @@ function App() {
         }
       />
 
+      {/* 🔥 ASIL FIX BURADA */}
       <Route
         path="/edit/:id"
-        element={<EditNote notes={notes} setNotes={setNotes} dark={dark} />}
+        element={
+          <EditNote
+            notes={notes}
+            setNotes={setNotes}
+            dark={dark}
+            categories={categories}
+          />
+        }
       />
     </Routes>
   );

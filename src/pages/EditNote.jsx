@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useState } from "react";
 
-function EditNote({ notes, setNotes, dark }) {
+function EditNote({ notes, setNotes, dark, categories }) {
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -10,8 +10,10 @@ function EditNote({ notes, setNotes, dark }) {
 
   const [title, setTitle] = useState(note?.title || "");
   const [content, setContent] = useState(note?.content || "");
+  const [category, setCategory] = useState(
+    note?.category || categories[0] || "",
+  );
 
-  const [category, setCategory] = useState(note?.category || "Okul");
   const handleUpdate = () => {
     const updated = {
       ...note,
@@ -33,7 +35,6 @@ function EditNote({ notes, setNotes, dark }) {
           : "min-h-screen flex items-center justify-center bg-gray-100 px-4"
       }
     >
-      {" "}
       <div
         className={
           dark
@@ -41,7 +42,6 @@ function EditNote({ notes, setNotes, dark }) {
             : "w-full max-w-xl bg-white border border-gray-200 p-6 rounded-2xl shadow-lg"
         }
       >
-        {" "}
         <h2
           className={
             dark
@@ -51,43 +51,50 @@ function EditNote({ notes, setNotes, dark }) {
         >
           Not Düzenle
         </h2>
+
         {/* TITLE */}
         <input
           className={
             dark
-              ? "w-full p-3 mb-4 rounded-xl bg-gray-700 text-white border border-gray-600 focus:ring-2 focus:ring-indigo-400"
-              : "w-full p-3 mb-4 rounded-xl bg-gray-50 text-gray-800 border border-gray-300 focus:ring-2 focus:ring-indigo-400"
+              ? "w-full p-3 mb-4 rounded-xl bg-gray-700 text-white border border-gray-600"
+              : "w-full p-3 mb-4 rounded-xl bg-gray-50 text-gray-800 border border-gray-300"
           }
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
+
         {/* CONTENT */}
         <textarea
           className={
             dark
-              ? "w-full p-3 mb-5 rounded-xl bg-gray-700 text-white border border-gray-600 focus:ring-2 focus:ring-indigo-400"
-              : "w-full p-3 mb-5 rounded-xl bg-gray-50 text-gray-800 border border-gray-300 focus:ring-2 focus:ring-indigo-400"
+              ? "w-full p-3 mb-5 rounded-xl bg-gray-700 text-white border border-gray-600"
+              : "w-full p-3 mb-5 rounded-xl bg-gray-50 text-gray-800 border border-gray-300"
           }
           value={content}
           onChange={(e) => setContent(e.target.value)}
         />
+
         {/* CATEGORY */}
         <p className={dark ? "text-gray-300 mb-1" : "text-gray-600 mb-1"}>
           Kategori
         </p>
+
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           className={
             dark
-              ? "w-full p-3 mb-5 rounded-xl bg-gray-700 text-white border border-gray-600 focus:ring-2 focus:ring-indigo-400"
-              : "w-full p-3 mb-5 rounded-xl bg-gray-50 text-gray-800 border border-gray-300 focus:ring-2 focus:ring-indigo-400"
+              ? "w-full p-3 mb-5 rounded-xl bg-gray-700 text-white border border-gray-600"
+              : "w-full p-3 mb-5 rounded-xl bg-gray-50 text-gray-800 border border-gray-300"
           }
         >
-          <option value="Okul">Okul</option>
-          <option value="İş">İş</option>
-          <option value="Kişisel">Kişisel</option>
+          {categories.map((cat, i) => (
+            <option key={i} value={cat}>
+              {cat}
+            </option>
+          ))}
         </select>
+
         {/* BUTTON */}
         <button
           onClick={handleUpdate}
@@ -95,7 +102,7 @@ function EditNote({ notes, setNotes, dark }) {
         >
           Güncelle
         </button>
-        {/* BACK BUTTON (BONUS UX) */}
+
         <button
           onClick={() => navigate("/")}
           className="w-full mt-3 text-gray-500 hover:text-gray-700 text-sm"
